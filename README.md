@@ -1,0 +1,85 @@
+# MARTA Realtime
+
+A MARTA rail arrivals board that combines the **live** MARTA Rail Realtime feed with the
+**scheduled** MARTA GTFS timetable. Every train is labelled with where its time came from.
+
+## Live vs scheduled
+
+| Badge | Source | Meaning |
+|---|---|---|
+| **LIVE** (green, solid line bar) | Realtime feed, `IS_REALTIME: "true"` | A tracked train with a train ID. The ETA comes from its current position. |
+| **SCHEDULED · MARTA FEED** (amber, dashed bar) | Realtime feed, `IS_REALTIME: "false"` | MARTA's feed is reporting the scheduled time. The train is not tracked. |
+| **SCHEDULED · GTFS TIMETABLE** (amber, dashed bar) | `google_transit.zip` | The feed has nothing for this station + line + direction (or is down), so the time comes from the published timetable. |
+
+Live and scheduled counts appear in the sidebar and on each station. A "Show scheduled" toggle
+hides untracked trains. If the live feed fails, a banner says the board is showing scheduled times only.
+
+## Features
+- Every station, searchable, with line-colour dots and the next train's ETA
+- Filter by line: Red, Gold, Blue, Green
+- Station view grouped by direction (N/S/E/W), with live per-second countdowns
+- Live and scheduled trains clearly separated (see above), with GTFS gap-filling
+- Favorite stations get pinned to the top (saved in your browser)
+- Refreshes every 15 s and pauses while the tab is hidden; the server caches the feed for 10 s
+- Works on phones; follows your system's dark mode
+- **Demo mode** with simulated data when no API key is set
+
+## Run it
+Requires Node 18+. There are no dependencies to install.
+
+```bash
+cp .env.example .env      # then put your key in MARTA_API_KEY
+npm start                 # http://localhost:3000
+```
+
+On first start, the server downloads the GTFS zip (about 18 MB) and builds a rail-only index in
+`data/` (takes a few seconds). After that it refreshes every 24 h.
+
+No key yet? Run `npm run demo` (or `npm start` with no key set) to use simulated data.
+
+## API
+`GET /api/arrivals` returns the normalized feed:
+
+```json
+{
+  "fetchedAt": "2026-11-30T15:00:00.000Z",
+  "demo": false,
+  "arrivals": [
+    { "station": "Airport", "line": "RED", "direction": "S", "destination": "Airport",
+      "source": "live", "trainId": "401", "waitingSeconds": 107, "waitingTime": "1 min",
+      "nextArrival": "11:52:49 AM", "isRealtime": true, "delay": "T582S",
+      "lat": 33.660274, "lon": -84.447091, "stationRaw": "AIRPORT STATION", "eventTime": "..." }
+  ]
+}
+```
+
+`source` is `live`, `scheduled` or `gtfs`. The response also includes `counts`,
+`feedError` (set when the live feed failed) and `schedule` (GTFS status and valid-through date).
+
+## Notes
+- GTFS station names ("Lindbergh Center", "SEC District") are mapped to the feed's names
+  ("Lindbergh", "Omni Dome"). See `STATION_ALIASES` in `gtfs.js` if MARTA renames a station.
+- GTFS times are only used where the feed has no rows for that station/line/direction, so the
+  same trip is never listed twice.
+- Behind a corporate proxy, start Node with `NODE_USE_ENV_PROXY=1` (Node 22.21+) so `fetch` uses it.
+
+## Files
+- `server.js`: HTTP server, MARTA proxy, cache, and field normalization
+- `gtfs.js`: GTFS download, zip reader, rail schedule index, service-calendar logic
+- `demo.js`: simulated feed in MARTA's exact response format
+- `public/`: the UI (`index.html`, `styles.css`, `app.js`)
+
+## Phone / no-server version (`static/`)
+`static/` is a plain website: no server, no terminal. The browser calls MARTA directly
+(MARTA's API allows this) and fills gaps from the bundled timetable (`schedule.json`).
+Upload the folder's files to any web host (your own site, GitHub Pages, Netlify, and so on)
+and open it on your phone. Use "Add to Home Screen" to get an app icon.
+
+- **API key, hidden (default):** put your key in `marta-proxy.php`. The page asks that file for
+  live data, so the key stays on the server and visitors don't enter anything. Needs a host
+  that runs PHP (most cPanel hosts, including A Small Orange). It caches MARTA for 10 s.
+- **API key in the page (any host, including GitHub Pages):** in `config.js`, delete the
+  `MARTA_PROXY` line and set `MARTA_API_KEY`. Anyone can read it there.
+- With neither, visitors can paste their own key into the "MARTA API key" box on the page.
+- **New timetable:** when MARTA publishes a new GTFS file, run `npm start` once (it downloads
+  and indexes it), then `node build-static.js`, and re-upload `schedule.json`.
