@@ -102,6 +102,7 @@
     renderStatus();
     renderList();
     renderDetail();
+    window.dispatchEvent(new Event('marta:render')); // lets the map follow along
   }
 
   function renderStatus() {
@@ -249,6 +250,26 @@
     if (matchMedia('(max-width: 760px)').matches) $('detail').scrollIntoView({ behavior: 'smooth' });
   }
 
+  // Tabs (phones and narrow windows). Wide screens show both views side by side.
+  function showTab(tab) {
+    state.tab = tab === 'map' ? 'map' : 'arrivals';
+    document.body.dataset.tab = state.tab;
+    document.querySelectorAll('.tabs [role="tab"]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === state.tab));
+    save('marta.tab', state.tab);
+    window.dispatchEvent(new Event('marta:tab'));
+  }
+  document.querySelector('.tabs')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[role="tab"]');
+    if (b) showTab(b.dataset.tab);
+  });
+  $('mapBtn')?.addEventListener('click', () => {
+    showTab('map');
+    window.dispatchEvent(new CustomEvent('marta:showStation', { detail: state.selected }));
+  });
+  showTab(load('marta.tab', 'arrivals'));
+
+  window.marta = { state, select, showTab, etaLabel };
+
   $('stationList').addEventListener('click', (e) => {
     const li = e.target.closest('.station-item');
     if (li) select(li.dataset.station);
@@ -279,7 +300,7 @@
     render();
   });
 
-  // Tick countdowns every second; poll the server every 15 s (pause when tab hidden).
+  // Tick countdowns every second; poll every 30 s (paused while the browser tab is hidden).
   setInterval(() => { if (state.lastOk) render(); }, 1000);
   setInterval(() => { if (!document.hidden) refresh(); }, REFRESH_MS);
   document.addEventListener('visibilitychange', () => {

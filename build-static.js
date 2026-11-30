@@ -39,7 +39,7 @@ const schedule = {
 };
 fs.writeFileSync(path.join(OUT, 'schedule.json'), JSON.stringify(schedule));
 
-for (const f of ['styles.css', 'app.js']) fs.copyFileSync(path.join(__dirname, 'public', f), path.join(OUT, f));
+for (const f of ['styles.css', 'app.js', 'map.js', 'map-data.json']) fs.copyFileSync(path.join(__dirname, 'public', f), path.join(OUT, f));
 let html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
 html = html.replace(/<script src="app.js(\?v=\d+)?"><\/script>/, (m, v = '') => `<script src="config.js${v}"></script>\n  <script src="board.js${v}"></script>\n  <script src="app.js${v}"></script>`);
 fs.writeFileSync(path.join(OUT, 'index.html'), html);

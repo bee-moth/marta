@@ -4,15 +4,35 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MARTA Realtime</title>
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 30'%3E%3Cpath d='M4 5h35.5a2 2 0 0 1 1.6.8l4.5 6a2 2 0 0 1 .4 1.2V22a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z' fill='%23fff' stroke='%23222' stroke-width='2.4'/%3E%3Crect x='3' y='15' width='10.5' height='5' fill='%23d6252c'/%3E%3Crect x='13.5' y='15' width='10.5' height='5' fill='%23e0a400'/%3E%3Crect x='24' y='15' width='10.5' height='5' fill='%2300924a'/%3E%3Crect x='34.5' y='15' width='10.5' height='5' fill='%230072bc'/%3E%3Ccircle cx='11' cy='27' r='2.6' fill='%23222'/%3E%3Ccircle cx='37' cy='27' r='2.6' fill='%23222'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="logo" aria-hidden="true"></span>
+      <svg class="logo" viewBox="0 0 48 30" aria-hidden="true" focusable="false">
+        <path d="M4 5h35.5a2 2 0 0 1 1.6.8l4.5 6a2 2 0 0 1 .4 1.2V22a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        <rect x="6" y="8.5" width="6" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <rect x="15" y="8.5" width="6" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <rect x="24" y="8.5" width="6" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M34 8.5h5l3 4v1h-8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <rect x="3" y="16.5" width="10.5" height="3" fill="var(--RED)"/>
+        <rect x="13.5" y="16.5" width="10.5" height="3" fill="var(--GOLD)"/>
+        <rect x="24" y="16.5" width="10.5" height="3" fill="var(--GREEN)"/>
+        <rect x="34.5" y="16.5" width="10.5" height="3" fill="var(--BLUE)"/>
+        <circle cx="10" cy="26.5" r="2.2" fill="currentColor"/>
+        <circle cx="16" cy="26.5" r="2.2" fill="currentColor"/>
+        <circle cx="32" cy="26.5" r="2.2" fill="currentColor"/>
+        <circle cx="38" cy="26.5" r="2.2" fill="currentColor"/>
+      </svg>
       <h1>MARTA Realtime</h1>
       <span id="demoBadge" class="badge demo" hidden>Demo data</span>
     </div>
+    <nav class="tabs" role="tablist" aria-label="View">
+      <button type="button" role="tab" data-tab="arrivals" aria-selected="true">Arrivals</button>
+      <button type="button" role="tab" data-tab="map" aria-selected="false">Map</button>
+    </nav>
     <div class="status">
       <span id="statusDot" class="dot"></span>
       <span id="statusText">Loading…</span>
@@ -49,7 +69,10 @@
             <div id="stationLines" class="station-lines"></div>
             <div id="stationSummary" class="source-summary inline"></div>
           </div>
-          <button id="favBtn" class="fav-btn" aria-pressed="false">☆ Favorite</button>
+          <div class="detail-actions">
+            <button id="mapBtn" class="fav-btn" type="button">Show on map</button>
+            <button id="favBtn" class="fav-btn" aria-pressed="false">☆ Favorite</button>
+          </div>
         </div>
         <div class="legend">
           <span><span class="src-badge live"><span class="pulse"></span>Live</span> Tracked in real time. The ETA comes from the train’s current position.</span>
@@ -58,12 +81,18 @@
         <div id="directions" class="directions"></div>
       </div>
     </section>
+
+    <section class="map-pane" aria-label="Live train map">
+      <div id="map"></div>
+    </section>
   </main>
 
   <footer class="foot">
     Live data: MARTA Rail Realtime API · Scheduled data: MARTA GTFS · <span id="scheduleInfo"></span> · Refreshes every 30 s
   </footer>
 
-  <script src="app.js?v=3"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+  <script src="app.js?v=4"></script>
+  <script src="map.js?v=4"></script>
 </body>
 </html>

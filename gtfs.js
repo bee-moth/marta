@@ -319,4 +319,4 @@ function parseCsvLine(line) {
   return out;
 }
 
-module.exports = { init, upcoming, info, STATION_ALIASES, DEST_ALIASES, _nowInTz: nowInTz };
+module.exports = { init, upcoming, info, STATION_ALIASES, DEST_ALIASES, openZip, readCsv, streamCsv, _nowInTz: nowInTz };

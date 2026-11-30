@@ -94,6 +94,8 @@
       waitingTime: a.WAITING_TIME,
       nextArrival: a.NEXT_ARR,
       isRealtime,
+      lat: parseFloat(a.LATITUDE) || null,
+      lon: parseFloat(a.LONGITUDE) || null,
     };
   }
   function titleStation(s = '') {

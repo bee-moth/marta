@@ -24,6 +24,17 @@ hides untracked trains. If the live feed fails, a banner says the board is showi
 - Works on phones; follows your system's dark mode
 - **Demo mode** with simulated data when no API key is set
 
+## Live map
+A map of tracked trains, refreshed with the arrivals board. Each live train is a dot in its
+line's colour with an arrow showing its direction. Dots glide between updates and show train
+numbers when you zoom in. Tap a train to see its next stops; tap a station to open its arrivals.
+Scheduled trains have no position in MARTA's feed, so they aren't on the map, and the map says so.
+
+- Wide screens (1100 px and up) show the station list, arrivals and map side by side.
+- Phones and narrow windows switch between **Arrivals** and **Map** with tabs at the top.
+- Track shapes and station locations come from the GTFS file (`node build-map-data.js` writes
+  `public/map-data.json`). The map uses Leaflet and CARTO/OpenStreetMap street tiles.
+
 ## Run it
 Requires Node 18+. There are no dependencies to install.
 
@@ -82,4 +93,5 @@ and open it on your phone. Use "Add to Home Screen" to get an app icon.
   `MARTA_PROXY` line and set `MARTA_API_KEY`. Anyone can read it there.
 - With neither, visitors can paste their own key into the "MARTA API key" box on the page.
 - **New timetable:** when MARTA publishes a new GTFS file, run `npm start` once (it downloads
-  and indexes it), then `node build-static.js`, and re-upload `schedule.json`.
+  and indexes it), then `node build-map-data.js` and `node build-static.js`, and re-upload
+  `schedule.json` and `map-data.json`.
