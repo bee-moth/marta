@@ -2,9 +2,10 @@
 // draws tracked trains on a Leaflet map. Only live trains have a position, so
 // scheduled trains are never drawn.
 (() => {
-  const TILE_LIGHT = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-  const TILE_DARK = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-  const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+  // OpenStreetMap's standard tiles: no API key; credit required (shown in the corner).
+  // They only come in a light style, so dark mode darkens the street layer with CSS.
+  const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
   const LINE_NAMES = { RED: 'Red', GOLD: 'Gold', BLUE: 'Blue', GREEN: 'Green' };
   const COMPASS = { N: 0, E: 90, S: 180, W: 270 };
   const ANIM_MS = 2500;
@@ -50,7 +51,7 @@
     };
     countControl.addTo(map);
 
-    fetch('map-data.json?v=4')
+    fetch('map-data.json?v=5')
       .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(drawNetwork)
       .catch(() => setCount('Couldn’t load the track map. Trains are still shown.'));
@@ -66,10 +67,9 @@
     const dark = document.documentElement.dataset.theme
       ? document.documentElement.dataset.theme === 'dark'
       : darkScheme.matches;
-    if (tiles) tiles.remove();
-    tiles = L.tileLayer(dark ? TILE_DARK : TILE_LIGHT, {
-      attribution: ATTRIBUTION, subdomains: 'abcd', maxZoom: 19, detectRetina: true,
-    }).addTo(map);
+    map.getContainer().classList.toggle('dark-tiles', dark);
+    if (tiles) return;
+    tiles = L.tileLayer(TILE_URL, { attribution: ATTRIBUTION, maxZoom: 19 }).addTo(map);
     tiles.bringToBack();
   }
 

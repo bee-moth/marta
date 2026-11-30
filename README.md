@@ -33,7 +33,7 @@ Scheduled trains have no position in MARTA's feed, so they aren't on the map, an
 - Wide screens (1100 px and up) show the station list, arrivals and map side by side.
 - Phones and narrow windows switch between **Arrivals** and **Map** with tabs at the top.
 - Track shapes and station locations come from the GTFS file (`node build-map-data.js` writes
-  `public/map-data.json`). The map uses Leaflet and CARTO/OpenStreetMap street tiles.
+  `public/map-data.json`). The map uses Leaflet and OpenStreetMap street tiles (no API key needed).
 
 ## Run it
 Requires Node 18+. There are no dependencies to install.
