@@ -51,7 +51,7 @@
     };
     countControl.addTo(map);
 
-    fetch('map-data.json?v=5')
+    fetch('map-data.json?v=6')
       .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(drawNetwork)
       .catch(() => setCount('Couldn’t load the track map. Trains are still shown.'));

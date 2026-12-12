@@ -10,7 +10,7 @@
 
   let schedule = null;
   let scheduleError = null;
-  const schedulePromise = fetch('schedule.json')
+  const schedulePromise = fetch('schedule.json', { cache: 'no-cache' })
     .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
     .then((s) => { schedule = s; })
     .catch((e) => { scheduleError = e.message; });
