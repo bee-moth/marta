@@ -126,8 +126,10 @@
     for (const a of state.arrivals) {
       if (a.source !== 'live' || !a.trainId || !Number.isFinite(a.lat) || !Number.isFinite(a.lon)) continue;
       const key = `${a.line}-${a.trainId}`;
-      if (!groups.has(key)) groups.set(key, { key, line: a.line, trainId: a.trainId, direction: a.direction, destination: a.destination, lat: a.lat, lon: a.lon, stops: [] });
-      groups.get(key).stops.push(a);
+      if (!groups.has(key)) groups.set(key, { key, line: a.line, trainId: a.trainId, direction: a.direction, destination: a.destination, lat: a.lat, lon: a.lon, newTrain: null, stops: [] });
+      const g = groups.get(key);
+      g.stops.push(a);
+      if (a.newTrain) g.newTrain = a.newTrain;
     }
     return groups;
   }
@@ -140,12 +142,19 @@
     for (const [key, g] of live) {
       let t = trains.get(key);
       if (!t) {
-        const marker = L.marker([g.lat, g.lon], { icon: trainIcon(g), keyboard: true, title: `${LINE_NAMES[g.line] || g.line} line train ${g.trainId} to ${g.destination}`, riseOnHover: true });
+        const marker = L.marker([g.lat, g.lon], { icon: trainIcon(g), keyboard: true, title: markerTitle(g), riseOnHover: true, zIndexOffset: g.newTrain ? 500 : 0 });
         marker.bindPopup(() => popupContent(key), { className: 'train-popup', autoPanPadding: [24, 24] });
         marker.addTo(trainLayer);
-        t = { key, marker, lat: g.lat, lon: g.lon, bearing: COMPASS[g.direction] ?? 0, anim: 0 };
+        t = { key, marker, lat: g.lat, lon: g.lon, bearing: COMPASS[g.direction] ?? 0, anim: 0, isNew: !!g.newTrain };
         trains.set(key, t);
       } else {
+        // A train can be recognised as a new railcar after its marker was drawn
+        if (t.isNew !== !!g.newTrain) {
+          t.isNew = !!g.newTrain;
+          t.marker.setIcon(trainIcon(g));
+          t.marker.setZIndexOffset(t.isNew ? 500 : 0);
+          t.marker.getElement()?.setAttribute('title', markerTitle(g));
+        }
         const moved = distanceM(t.lat, t.lon, g.lat, g.lon);
         if (moved > 15) t.bearing = bearing(t.lat, t.lon, g.lat, g.lon);
         animateTo(t, g.lat, g.lon);
@@ -156,15 +165,22 @@
     }
     applyLineFilter(state.line);
     const n = live.size;
+    const nNew = [...live.values()].filter((g) => g.newTrain).length;
+    const newNote = nNew ? ` · <span class="new-star">★</span> <b>${nNew}</b> new train${nNew === 1 ? '' : 's'} (CQ400)` : '';
     setCount(n
-      ? `<span class="src-dot live"></span><b>${n}</b> live train${n === 1 ? '' : 's'} shown · scheduled trains have no location, so they aren’t on the map`
+      ? `<span class="src-dot live"></span><b>${n}</b> live train${n === 1 ? '' : 's'} shown${newNote} · scheduled trains have no location, so they aren’t on the map`
       : 'No live trains right now. Scheduled trains have no location, so they aren’t on the map.');
   }
 
+  function markerTitle(g) {
+    return `${LINE_NAMES[g.line] || g.line} line train ${g.trainId} to ${g.destination}${g.newTrain ? ' (new CQ400 train)' : ''}`;
+  }
+
   function trainIcon(g) {
+    const color = g.newTrain && window.marta?.safeColor?.(g.newTrain.color);
     return L.divIcon({
-      className: 'train-icon',
-      html: `<div class="train-dot ${esc(g.line)}"><span class="train-arrow"></span><span class="train-id">${esc(g.trainId)}</span></div>`,
+      className: `train-icon${g.newTrain ? ' is-new' : ''}`,
+      html: `<div class="train-dot ${esc(g.line)}${g.newTrain ? ' new-train' : ''}"${color ? ` style="--new:${color}"` : ''}><span class="train-arrow"></span><span class="train-id">${esc(g.trainId)}</span>${g.newTrain ? '<span class="new-star" aria-hidden="true">★</span>' : ''}</div>`,
       iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -14],
     });
   }
@@ -212,6 +228,19 @@
     const sub = document.createElement('div');
     sub.className = 'tp-sub';
     sub.textContent = `Train ${g.trainId}`;
+    let nb = null;
+    if (g.newTrain) {
+      nb = document.createElement('div');
+      nb.className = 'tp-new';
+      const color = window.marta?.safeColor?.(g.newTrain.color);
+      if (color) nb.style.setProperty('--new', color);
+      const badge = document.createElement('span');
+      badge.className = 'new-badge';
+      badge.textContent = '★ New train';
+      const cars = document.createElement('span');
+      cars.textContent = ` CQ400${g.newTrain.cars?.length ? ` · cars ${g.newTrain.cars.join(', ')}` : ''}`;
+      nb.append(badge, cars);
+    }
     const list = document.createElement('ol');
     list.className = 'tp-stops';
     const secs = (a) => (a.arriveAt == null ? Infinity : a.arriveAt - Date.now());
@@ -232,6 +261,7 @@
       list.append(li);
     }
     wrap.append(head, title, sub);
+    if (nb) wrap.append(nb);
     if (stops.length) wrap.append(list);
     return wrap;
   }

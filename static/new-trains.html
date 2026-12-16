@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New MARTA trains</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 30'%3E%3Cpath d='M4 5h35.5a2 2 0 0 1 1.6.8l4.5 6a2 2 0 0 1 .4 1.2V22a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z' fill='%23fff' stroke='%23222' stroke-width='2.4'/%3E%3Crect x='3' y='15' width='42' height='5' fill='%23C6488C'/%3E%3Ccircle cx='11' cy='27' r='2.6' fill='%23222'/%3E%3Ccircle cx='37' cy='27' r='2.6' fill='%23222'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css?v=7">
+</head>
+<body class="nt-page">
+  <header class="topbar">
+    <div class="brand">
+      <a class="back-link" href="index.html" aria-label="Back to all trains">←</a>
+      <h1>New trains <span class="nt-sub">CQ400</span></h1>
+    </div>
+    <div class="status">
+      <span id="statusDot" class="dot"></span>
+      <span id="statusText">Loading…</span>
+      <button id="refreshBtn" class="icon-btn" title="Refresh now" aria-label="Refresh now">↻</button>
+    </div>
+  </header>
+
+  <main class="nt-main">
+    <p class="nt-intro">MARTA’s new Stadler CQ400 trains running right now, from the car numbers MARTA reports for each train. Times are live estimates.</p>
+    <div id="ntBanner" class="banner" role="status" hidden></div>
+    <div id="ntList" class="nt-list" aria-live="polite"></div>
+    <p class="nt-foot-note"><a href="index.html">← All trains and the map</a></p>
+  </main>
+
+  <footer class="foot">
+    Live data: MARTA Rail Realtime API · New-train data: MARTA trip planner (car numbers) · Refreshes every 30 s
+  </footer>
+
+  <script src="config.js?v=7"></script>
+  <script src="board.js?v=7"></script>
+  <script src="new-trains.js?v=7"></script>
+</body>
+</html>

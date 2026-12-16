@@ -209,6 +209,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .zoomed-out .train-arrow { inset: -8px; }
 .zoomed-out .train-arrow::before { border-left-width: 4px; border-right-width: 4px; border-bottom-width: 6px; }
 
+/* New CQ400 railcars: MARTA's pink ring and a star, on top of the line colour */
+.train-dot.new-train { box-shadow: 0 0 0 3px var(--new, #C6488C), 0 1px 6px color-mix(in srgb, #000 45%, transparent); }
+.train-dot .new-star {
+  position: absolute; top: -7px; right: -7px; width: 15px; height: 15px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--new, #C6488C); color: #fff;
+  font: 700 9px/1 system-ui, sans-serif; border: 1.5px solid var(--panel);
+}
+.zoomed-out .train-dot.new-train { box-shadow: 0 0 0 2.5px var(--new, #C6488C); }
+.zoomed-out .train-dot .new-star { width: 11px; height: 11px; top: -6px; right: -6px; font-size: 7px; }
+.new-badge {
+  display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; color: #fff; background: var(--new, #C6488C); white-space: nowrap;
+}
+.map-count .new-star { color: #C6488C; }
+.tp-new { margin: 4px 0 2px; font-size: 12px; color: var(--muted, inherit); }
+
 /* Leaflet theming */
 .leaflet-container { font: inherit; background: var(--bg); }
 .dark-tiles .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) saturate(0.5); }
@@ -257,3 +273,48 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .key-box input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: 13px ui-monospace, Menlo, monospace; }
 .key-box button { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--text); background: var(--text); color: var(--panel); }
 .key-note { margin: 6px 0 0; font-size: 12px; }
+
+/* Link from the main page to the new-trains page */
+.new-link {
+  display: flex; align-items: center; gap: 8px; margin: 2px 16px 8px; padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, #C6488C 35%, var(--border)); border-radius: 10px;
+  color: var(--text); text-decoration: none; font-size: 13px;
+  background: color-mix(in srgb, #C6488C 7%, var(--panel));
+}
+.new-link:hover { background: color-mix(in srgb, #C6488C 14%, var(--panel)); }
+
+/* New-trains page */
+.nt-page .back-link {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px;
+  border: 1px solid var(--border); color: var(--text); text-decoration: none; font-size: 18px;
+}
+.nt-page .back-link:hover { background: var(--hover); }
+.nt-sub { font-size: 12px; font-weight: 700; color: #fff; background: #C6488C; padding: 2px 8px; border-radius: 999px; vertical-align: 2px; margin-left: 4px; }
+.nt-main { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 16px; }
+.nt-intro { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+.nt-list { display: grid; gap: 14px; }
+.nt-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+  border-top: 4px solid var(--new, #C6488C); padding: 14px 16px;
+}
+.nt-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nt-train { font-weight: 700; font-variant-numeric: tabular-nums; }
+.nt-top .new-badge { margin-left: auto; }
+.nt-dest { font-size: 20px; font-weight: 700; margin-top: 8px; line-height: 1.2; }
+.nt-meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.nt-next {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+}
+.nt-label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.nt-stop { font-size: 18px; font-weight: 600; }
+.nt-eta { text-align: right; font-variant-numeric: tabular-nums; }
+.nt-eta .big { font-size: 22px; font-weight: 700; line-height: 1.1; color: var(--ok); }
+.nt-eta .clock { font-size: 12px; color: var(--muted); }
+.nt-unknown { display: block; color: var(--muted); font-size: 14px; }
+.nt-later { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+.nt-later li { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.nt-empty { text-align: center; color: var(--muted); padding: 40px 16px; }
+.nt-empty h2 { color: var(--text); font-size: 18px; }
+.nt-foot-note { margin: 20px 0 8px; font-size: 14px; }
+.nt-foot-note a { color: var(--accent); }

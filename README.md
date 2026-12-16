@@ -35,6 +35,20 @@ Scheduled trains have no position in MARTA's feed, so they aren't on the map, an
 - Track shapes and station locations come from the GTFS file (`node build-map-data.js` writes
   `public/map-data.json`). The map uses Leaflet and OpenStreetMap street tiles (no API key needed).
 
+## New trains (CQ400)
+MARTA's new Stadler CQ400 trains get a pink **★ New train** badge on their arrivals, a pink ring
+and star on the map (with car numbers in the popup), and their own page, `new-trains.html`,
+which lists only those trains with their line, destination and next stops.
+
+MARTA's developer feed has no car numbers, so this comes from a second, undocumented source:
+the data behind MARTA's own trip planner (`https://itsmarta.com/ride/graphql`, no key). It lists
+the cars in each train (`vehiclePositions.consist`) and MARTA's definition of special trains
+(`allSpecialVehicle`, e.g. "New MARTA Train" = cars 1001-1224). A train counts as new when one
+of its cars matches; each set of cars is matched only to its latest report from the last 15
+minutes. That endpoint doesn't allow cross-site requests, so the static site reads it through
+`marta-proxy.php?feed=vehicles` (cached 30 s) and the Node server reads it directly. If MARTA
+changes or removes it, the badges just stop appearing; nothing else is affected.
+
 ## Run it
 Requires Node 18+. There are no dependencies to install.
 

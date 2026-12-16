@@ -73,6 +73,15 @@
     if (s < 60) return 'Arriving';
     return `${Math.floor(s / 60)} min`;
   }
+  // New CQ400 railcars (MARTA calls them "New MARTA Train"); colour comes from MARTA
+  const safeColor = (c) => (/^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '');
+  function newTrainBadge(a) {
+    const n = a.newTrain;
+    if (!n) return '';
+    const cars = n.cars?.length ? ` · cars ${n.cars.join(', ')}` : '';
+    const color = safeColor(n.color);
+    return `<span class="new-badge"${color ? ` style="--new:${color}"` : ''} title="${esc(`${n.name || 'New train'} (CQ400)${cars}`)}">★ New train</span>`;
+  }
   function visible(list) {
     return list.filter((a) =>
       (state.line === 'ALL' || a.line === state.line) && (state.showScheduled || isLive(a)));
@@ -229,6 +238,7 @@
                     <span class="src-badge ${live ? 'live' : 'sched'}">${live ? '<span class="pulse"></span>' : '<i class="clock-ic"></i>'}${esc(SOURCE_LABEL[a.source])}</span>
                     <span>${esc(a.line)} line</span>
                     ${a.trainId ? `<span>Train ${esc(a.trainId)}</span>` : ''}
+                    ${newTrainBadge(a)}
                   </div>
                 </div>
                 <div class="eta">
@@ -268,7 +278,7 @@
   });
   showTab(load('marta.tab', 'arrivals'));
 
-  window.marta = { state, select, showTab, etaLabel };
+  window.marta = { state, select, showTab, etaLabel, safeColor };
 
   $('stationList').addEventListener('click', (e) => {
     const li = e.target.closest('.station-item');

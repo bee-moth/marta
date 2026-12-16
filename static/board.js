@@ -25,6 +25,7 @@
     let feed = [];
     let feedError = null;
     const key = apiKey();
+    const newTrainsPromise = loadNewTrains();
     if (window.MARTA_PROXY) {
       // Key lives on the server (marta-proxy.php); the browser never sees it.
       try {
@@ -55,6 +56,11 @@
       }
     }
 
+    const newTrains = await newTrainsPromise;
+    for (const a of feed) {
+      if (a.source === 'live' && a.trainId && newTrains.has(a.trainId)) a.newTrain = newTrains.get(a.trainId);
+    }
+
     const covered = new Set(feed.map(groupKey));
     const perGroup = {};
     const fill = upcoming()
@@ -75,8 +81,27 @@
         ? { state: 'ready', validThrough: schedule.validThrough, builtAt: schedule.builtAt }
         : { state: 'error', error: scheduleError || 'not loaded' },
       arrivals,
+      // Every train MARTA reports as a new CQ400, even one with no arrivals listed yet
+      newTrains: [...newTrains].map(([trainId, t]) => ({ trainId, ...t })),
     };
   };
+
+  // Which trains are new CQ400 railcars. MARTA's developer feed has no car numbers, so
+  // the relay reads them from MARTA's trip-planner data. Optional: on any failure the
+  // board simply shows no "New train" badges.
+  async function loadNewTrains() {
+    const found = new Map();
+    if (!window.MARTA_PROXY) return found;
+    try {
+      const sep = window.MARTA_PROXY.includes('?') ? '&' : '?';
+      const res = await fetch(`${window.MARTA_PROXY}${sep}feed=vehicles`, { cache: 'no-store' });
+      const body = res.ok ? await res.json() : null;
+      for (const t of body?.trains || []) {
+        if (t && t.trainId) found.set(String(t.trainId), { name: t.name || 'New train', color: t.color, cars: t.cars || [], seenAt: t.seenAt || null });
+      }
+    } catch {}
+    return found;
+  }
 
   function groupKey(a) { return `${a.station}|${a.line}|${a.direction}`; }
 

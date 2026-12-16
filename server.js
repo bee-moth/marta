@@ -35,11 +35,16 @@ async function getArrivals() {
     try {
       let feed = [];
       let feedError = null;
+      const newTrainsPromise = DEMO ? Promise.resolve(new Map()) : fetchNewTrains();
       try {
         feed = (DEMO ? require('./demo').generate() : await fetchFeed()).map(normalize);
       } catch (err) {
         feedError = err.message;
         console.error('[feed]', err.message);
+      }
+      const newTrains = await newTrainsPromise;
+      for (const a of feed) {
+        if (a.source === 'live' && a.trainId && newTrains.has(a.trainId)) a.newTrain = newTrains.get(a.trainId);
       }
 
       const covered = new Set(feed.map(groupKey));
@@ -63,6 +68,7 @@ async function getArrivals() {
         counts,
         schedule: gtfs.info(),
         arrivals,
+        newTrains: [...newTrains].map(([trainId, t]) => ({ trainId, ...t })),
       };
       cache = { at: Date.now(), data };
       return data;
@@ -84,6 +90,54 @@ async function fetchFeed() {
   const body = await res.json();
   if (!Array.isArray(body)) throw new Error('Unexpected MARTA response shape');
   return body;
+}
+
+// Which trains are new CQ400 railcars, keyed by train ID. MARTA's developer feed has no
+// car numbers, so this reads MARTA's trip-planner data (the source of the "New MARTA
+// Train" icon in MARTA's app): its special-vehicle definitions (e.g. cars 1001-1224)
+// and the cars in each train. Undocumented, so any failure just means no badges.
+const VEHICLES_URL = 'https://itsmarta.com/ride/graphql';
+let newTrainCache = { at: 0, data: new Map() };
+async function fetchNewTrains() {
+  if (Date.now() - newTrainCache.at < 30000) return newTrainCache.data;
+  try {
+    const query = '{ allSpecialVehicle { vehicleRegex vehicleMode name badgeColor } vehiclePositions { vehicleId eventTime consist } }';
+    const res = await fetch(VEHICLES_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ query }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const { data } = await res.json();
+    const kinds = [];
+    for (const s of data?.allSpecialVehicle || []) {
+      if (String(s.vehicleMode).toLowerCase() !== 'subway' || !s.vehicleRegex) continue;
+      try {
+        kinds.push({ re: new RegExp(s.vehicleRegex), name: s.name || 'New train', color: /^#[0-9a-f]{3,8}$/i.test(s.badgeColor) ? s.badgeColor : '#C6488C' });
+      } catch {}
+    }
+    // The same cars can appear under old train numbers: keep each set's latest recent report
+    const latest = new Map();
+    for (const v of data?.vehiclePositions || []) {
+      const cars = (v.consist || []).map(String).filter(Boolean);
+      const t = Date.parse(v.eventTime);
+      if (!cars.length || !/^\d{3}$/.test(v.vehicleId) || !t || Date.now() - t > 15 * 60000) continue;
+      const k = [...cars].sort().join('+');
+      if (!latest.has(k) || latest.get(k).t < t) latest.set(k, { id: v.vehicleId, cars, t });
+    }
+    const found = new Map();
+    for (const x of latest.values()) {
+      const kind = kinds.find((kd) => x.cars.some((c) => kd.re.test(c)));
+      if (kind) found.set(x.id, { name: kind.name, color: kind.color, cars: x.cars, seenAt: new Date(x.t).toISOString() });
+    }
+    newTrainCache = { at: Date.now(), data: found };
+  } catch (err) {
+    console.error('[vehicles]', err.message);
+    if (Date.now() - newTrainCache.at > 10 * 60000) newTrainCache.data = new Map();
+    newTrainCache.at = Date.now() - 20000; // retry in ~10 s
+  }
+  return newTrainCache.data;
 }
 
 // The feed returns every field as a string; convert to useful types.
