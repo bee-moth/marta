@@ -124,3 +124,16 @@
   });
   refresh();
 })();
+
+// Light-colour buttons on the CQ400 drawing
+(() => {
+  const svg = document.getElementById('cqFront');
+  const group = document.querySelector('.cq-line-btns');
+  if (!svg || !group) return;
+  group.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-line]');
+    if (!b) return;
+    svg.style.setProperty('--lights', `var(--${b.dataset.line})`);
+    group.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  });
+})();

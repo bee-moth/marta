@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>New MARTA trains</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 30'%3E%3Cpath d='M4 5h35.5a2 2 0 0 1 1.6.8l4.5 6a2 2 0 0 1 .4 1.2V22a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z' fill='%23fff' stroke='%23222' stroke-width='2.4'/%3E%3Crect x='3' y='15' width='42' height='5' fill='%23C6488C'/%3E%3Ccircle cx='11' cy='27' r='2.6' fill='%23222'/%3E%3Ccircle cx='37' cy='27' r='2.6' fill='%23222'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body class="nt-page">
   <header class="topbar">
@@ -24,6 +24,93 @@
     <p class="nt-intro">MARTA’s new Stadler CQ400 trains running right now, from the car numbers MARTA reports for each train. Times are live estimates.</p>
     <div id="ntBanner" class="banner" role="status" hidden></div>
     <div id="ntList" class="nt-list" aria-live="polite"></div>
+
+    <section class="nt-about" aria-labelledby="aboutTitle">
+      <h2 id="aboutTitle">About the CQ400</h2>
+      <figure class="nt-figure">
+        <!-- Drawing of the front of a CQ400, based on MARTA's photos. The light bars take the line colour. -->
+        <svg id="cqFront" class="cq-front" viewBox="0 0 320 292" role="img" aria-labelledby="cqFrontTitle" style="--lights: var(--GOLD)">
+          <title id="cqFrontTitle">Drawing of the front of a CQ400 train: a silver body around a black front with a destination sign, two large windshields, light bars in the line colour and a lit marta logo</title>
+          <defs>
+            <linearGradient id="cqSilver" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stop-color="#aeb4bc"/><stop offset=".14" stop-color="#e9ecef"/>
+              <stop offset=".5" stop-color="#f7f8f9"/><stop offset=".86" stop-color="#e9ecef"/><stop offset="1" stop-color="#aeb4bc"/>
+            </linearGradient>
+            <linearGradient id="cqMask" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stop-color="#2a2f37"/><stop offset="1" stop-color="#0b0d10"/>
+            </linearGradient>
+            <linearGradient id="cqGlass" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0" stop-color="#3d5068"/><stop offset=".55" stop-color="#18222f"/><stop offset="1" stop-color="#0c121a"/>
+            </linearGradient>
+            <filter id="cqGlow" x="-30%" y="-200%" width="160%" height="500%">
+              <feGaussianBlur stdDeviation="3" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <!-- track and shadow -->
+          <ellipse cx="160" cy="276" rx="150" ry="9" fill="#000" opacity=".16"/>
+          <path d="M118 262 L98 291 M202 262 L222 291" stroke="#8b929b" stroke-width="5" stroke-linecap="round"/>
+          <!-- body -->
+          <path d="M58 30 Q160 10 262 30 Q292 36 295 70 L299 236 Q299 254 283 256 L37 256 Q21 254 21 236 L25 70 Q28 36 58 30Z" fill="url(#cqSilver)" stroke="#8a9098" stroke-width="1.5"/>
+          <!-- side stripes peeking round the corners -->
+          <g stroke-width="4"><path d="M22 194 L31 194" stroke="#f08a00"/><path d="M22 199 L31 199" stroke="#f2c200"/><path d="M22 204 L31 204" stroke="#1d8ad8"/>
+            <path d="M289 194 L298 194" stroke="#f08a00"/><path d="M289 199 L298 199" stroke="#f2c200"/><path d="M289 204 L298 204" stroke="#1d8ad8"/></g>
+          <!-- black front -->
+          <path d="M70 38 Q160 23 250 38 Q272 42 274 66 L277 212 Q277 226 263 228 L57 228 Q43 226 43 212 L46 66 Q48 42 70 38Z" fill="url(#cqMask)"/>
+          <!-- destination sign -->
+          <rect x="102" y="42" width="116" height="19" rx="3" fill="#040506"/>
+          <text x="160" y="56" text-anchor="middle" class="cq-sign">New MARTA Train</text>
+          <!-- windshields, split by the centre door -->
+          <path d="M66 70 L154 70 L154 158 L62 158 Q56 158 56 151 L58 80 Q59 70 66 70Z" fill="url(#cqGlass)"/>
+          <path d="M254 70 L166 70 L166 158 L258 158 Q264 158 264 151 L262 80 Q261 70 254 70Z" fill="url(#cqGlass)"/>
+          <path d="M70 76 L100 76 L72 128 Z M180 76 L214 76 L184 138 Z" fill="#fff" opacity=".08"/>
+          <!-- line-colour light bars -->
+          <g filter="url(#cqGlow)" class="cq-lights">
+            <path d="M60 166 L150 179 L150 185 L60 172Z"/>
+            <path d="M260 166 L170 179 L170 185 L260 172Z"/>
+          </g>
+          <!-- headlights -->
+          <g filter="url(#cqGlow)" fill="#fffbea">
+            <rect x="58" y="192" width="20" height="7" rx="3.5"/>
+            <rect x="242" y="192" width="20" height="7" rx="3.5"/>
+          </g>
+          <!-- logo -->
+          <text x="160" y="214" text-anchor="middle" class="cq-logo" filter="url(#cqGlow)">marta</text>
+          <!-- lower front: vents and coupler -->
+          <rect x="40" y="234" width="34" height="16" rx="3" fill="#15181c"/>
+          <rect x="246" y="234" width="34" height="16" rx="3" fill="#15181c"/>
+          <path d="M44 239 H70 M44 244 H70 M250 239 H276 M250 244 H276" stroke="#2c3138" stroke-width="2"/>
+          <rect x="138" y="252" width="44" height="16" rx="3" fill="#2b3037"/>
+          <rect x="150" y="266" width="20" height="8" rx="2" fill="#1b1e22"/>
+        </svg>
+        <figcaption>
+          <span>The front lights match the line. Try one:</span>
+          <span class="cq-line-btns" role="group" aria-label="Light colour">
+            <button type="button" data-line="RED"><i class="sw RED"></i>Red</button>
+            <button type="button" data-line="GOLD" aria-pressed="true"><i class="sw GOLD"></i>Gold</button>
+            <button type="button" data-line="BLUE"><i class="sw BLUE"></i>Blue</button>
+            <button type="button" data-line="GREEN"><i class="sw GREEN"></i>Green</button>
+          </span>
+          <span class="cq-credit">Illustration based on MARTA’s photos; not to scale.</span>
+        </figcaption>
+      </figure>
+
+      <p>Built by Stadler, the CQ400s are MARTA’s first new railcars in more than two decades. They will gradually replace the older fleet, some of which has been running since rail service began in 1979. The first four trains began carrying riders on December 15, 2026, after a ceremonial First Ride between Avondale and Georgia State; more will be added in phases over the next several years.</p>
+      <ul class="nt-facts">
+        <li><b>Open gangways:</b> the cars are joined into one long open space you can walk through.</li>
+        <li><b>Easier boarding:</b> wider ADA-compliant doors and more room for wheelchairs, strollers and bikes.</li>
+        <li><b>Wayfinding:</b> exterior LED lights in the line’s colour, and screens and announcements with bus and rail connections.</li>
+        <li><b>Comfort:</b> phone charging, under-seat luggage space and extra handrails.</li>
+        <li><b>Safety:</b> CCTV throughout, sensors that alert the operator to loud noises, and more emergency call buttons.</li>
+        <li><b>How this page spots them:</b> CQ400 cars are numbered 1001–1224. MARTA reports the car numbers in each train, so any train with those cars is listed here.</li>
+      </ul>
+      <p class="nt-links">
+        <a href="https://itsmarta.com/newCQ400railcars.aspx" target="_blank" rel="noopener">MARTA: New CQ400 railcars (photos and videos) ↗</a>
+        <a href="https://itsmarta.com/marta-launches-next-gen-cq400.aspx" target="_blank" rel="noopener">MARTA press release: CQ400s enter service ↗</a>
+        <a href="https://itsmarta.com/ride/special-vehicles#new-marta-train" target="_blank" rel="noopener">MARTA’s own new-train tracker ↗</a>
+      </p>
+    </section>
+
     <p class="nt-foot-note"><a href="index.html">← All trains and the map</a></p>
   </main>
 
@@ -31,6 +118,6 @@
     Live data: MARTA Rail Realtime API · New-train data: MARTA trip planner (car numbers) · Refreshes every 30 s
   </footer>
 
-  <script src="new-trains.js?v=7"></script>
+  <script src="new-trains.js?v=8"></script>
 </body>
 </html>

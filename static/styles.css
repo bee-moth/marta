@@ -318,3 +318,29 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .nt-empty h2 { color: var(--text); font-size: 18px; }
 .nt-foot-note { margin: 20px 0 8px; font-size: 14px; }
 .nt-foot-note a { color: var(--accent); }
+
+/* About the CQ400 (new-trains page) */
+.nt-about {
+  margin-top: 24px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px 18px 18px;
+}
+.nt-about h2 { margin: 0 0 10px; font-size: 18px; }
+.nt-about p { margin: 12px 0; line-height: 1.55; }
+.nt-figure { margin: 0; display: grid; justify-items: center; gap: 10px; }
+.cq-front { width: 100%; max-width: 300px; height: auto; display: block; }
+.cq-front .cq-lights { fill: var(--lights); transition: fill .3s ease; }
+.cq-front .cq-sign { font: 700 10px/1 ui-monospace, "SF Mono", Menlo, monospace; fill: #ffb52e; letter-spacing: .02em; }
+.cq-front .cq-logo { font: 700 21px/1 system-ui, -apple-system, "Segoe UI", sans-serif; fill: #fff; letter-spacing: -.02em; }
+@media (prefers-reduced-motion: reduce) { .cq-front .cq-lights { transition: none; } }
+.nt-figure figcaption { display: grid; justify-items: center; gap: 8px; text-align: center; font-size: 13px; color: var(--muted); }
+.cq-line-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.cq-line-btns button {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--panel); font-size: 13px;
+}
+.cq-line-btns button:hover { background: var(--hover); }
+.cq-line-btns button[aria-pressed="true"] { background: var(--text); color: var(--panel); border-color: var(--text); }
+.cq-credit { font-size: 11px; }
+.nt-facts { margin: 0; padding-left: 18px; display: grid; gap: 6px; line-height: 1.5; }
+.nt-links { display: grid; gap: 6px; margin-bottom: 0 !important; }
+.nt-links a { color: var(--accent); }
