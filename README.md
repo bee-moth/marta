@@ -45,7 +45,7 @@ the data behind MARTA's own trip planner (`https://itsmarta.com/ride/graphql`, n
 the cars in each train (`vehiclePositions.consist`) and MARTA's definition of special trains
 (`allSpecialVehicle`, e.g. "New MARTA Train" = cars 1001-1224). A train counts as new when one
 of its cars matches; each set of cars is matched only to its latest report from the last 15
-minutes. That endpoint doesn't allow cross-site requests, so the static site reads it through
+minutes (MARTA has listed sets both in full, 1009-1012, and by end cars only, 1009 and 1012). That endpoint doesn't allow cross-site requests, so the static site reads it through
 `marta-proxy.php?feed=vehicles` (cached 30 s) and the Node server reads it directly. If MARTA
 changes or removes it, the badges just stop appearing; nothing else is affected.
 

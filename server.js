@@ -92,6 +92,13 @@ async function fetchFeed() {
   return body;
 }
 
+// CQ400s run as fixed sets of four cars numbered in sequence: show "1009–1012"
+function carsLabel(cars) {
+  const n = cars.map(Number).sort((a, b) => a - b);
+  if (n[n.length - 1] - n[0] === 3 && (n.length === 4 || n.length === 2)) return `${n[0]}–${n[n.length - 1]}`;
+  return cars.join(', ');
+}
+
 // Which trains are new CQ400 railcars, keyed by train ID. MARTA's developer feed has no
 // car numbers, so this reads MARTA's trip-planner data (the source of the "New MARTA
 // Train" icon in MARTA's app): its special-vehicle definitions (e.g. cars 1001-1224)
@@ -117,19 +124,26 @@ async function fetchNewTrains() {
         kinds.push({ re: new RegExp(s.vehicleRegex), name: s.name || 'New train', color: /^#[0-9a-f]{3,8}$/i.test(s.badgeColor) ? s.badgeColor : '#C6488C' });
       } catch {}
     }
-    // The same cars can appear under old train numbers: keep each set's latest recent report
-    const latest = new Map();
+    // The same cars can appear under old train numbers, listed in either order and either in
+    // full (1009-1012) or by end cars only (1009, 1012): keep only the latest recent report
+    const reports = [];
     for (const v of data?.vehiclePositions || []) {
       const cars = (v.consist || []).map(String).filter(Boolean);
       const t = Date.parse(v.eventTime);
       if (!cars.length || !/^\d{3}$/.test(v.vehicleId) || !t || Date.now() - t > 15 * 60000) continue;
-      const k = [...cars].sort().join('+');
-      if (!latest.has(k) || latest.get(k).t < t) latest.set(k, { id: v.vehicleId, cars, t });
+      reports.push({ id: v.vehicleId, cars, t });
     }
+    reports.sort((a, b) => b.t - a.t);
+    const used = new Set();
+    const latest = reports.filter((r) => {
+      const fresh = !r.cars.some((c) => used.has(c));
+      r.cars.forEach((c) => used.add(c));
+      return fresh;
+    });
     const found = new Map();
-    for (const x of latest.values()) {
+    for (const x of latest) {
       const kind = kinds.find((kd) => x.cars.some((c) => kd.re.test(c)));
-      if (kind) found.set(x.id, { name: kind.name, color: kind.color, cars: x.cars, seenAt: new Date(x.t).toISOString() });
+      if (kind) found.set(x.id, { name: kind.name, color: kind.color, cars: x.cars, carsLabel: carsLabel(x.cars), seenAt: new Date(x.t).toISOString() });
     }
     newTrainCache = { at: Date.now(), data: found };
   } catch (err) {

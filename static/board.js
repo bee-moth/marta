@@ -97,7 +97,7 @@
       const res = await fetch(`${window.MARTA_PROXY}${sep}feed=vehicles`, { cache: 'no-store' });
       const body = res.ok ? await res.json() : null;
       for (const t of body?.trains || []) {
-        if (t && t.trainId) found.set(String(t.trainId), { name: t.name || 'New train', color: t.color, cars: t.cars || [], seenAt: t.seenAt || null });
+        if (t && t.trainId) found.set(String(t.trainId), { name: t.name || 'New train', color: t.color, cars: t.cars || [], carsLabel: t.carsLabel || (t.cars || []).join(', '), seenAt: t.seenAt || null });
       }
     } catch {}
     return found;

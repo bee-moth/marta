@@ -78,7 +78,7 @@
   function newTrainBadge(a) {
     const n = a.newTrain;
     if (!n) return '';
-    const cars = n.cars?.length ? ` · cars ${n.cars.join(', ')}` : '';
+    const cars = n.carsLabel ? ` · cars ${n.carsLabel}` : '';
     const color = safeColor(n.color);
     return `<span class="new-badge"${color ? ` style="--new:${color}"` : ''} title="${esc(`${n.name || 'New train'} (CQ400)${cars}`)}">★ New train</span>`;
   }

@@ -50,16 +50,22 @@ function send_new_trains() {
         $kinds[] = ['re' => $re, 'name' => $s['name'] ?? 'New train', 'color' => $color];
     }
 
-    // The same set of cars can appear under old train numbers: keep only its latest report,
-    // and only if it's recent.
-    $latest = [];
+    // The same cars can appear under old train numbers, listed in either order and either in
+    // full (1009-1012) or by end cars only (1009, 1012): keep only the latest recent report.
+    $reports = [];
     foreach ($data['data']['vehiclePositions'] as $v) {
         $cars = array_values(array_filter(array_map('strval', $v['consist'] ?? []), 'strlen'));
         $id = (string) ($v['vehicleId'] ?? '');
         $t = strtotime($v['eventTime'] ?? '');
         if (!$cars || !preg_match('/^\d{3}$/', $id) || !$t || time() - $t > 900) continue;
-        $set = $cars; sort($set); $k = implode('+', $set);
-        if (!isset($latest[$k]) || $latest[$k]['t'] < $t) $latest[$k] = ['id' => $id, 'cars' => $cars, 't' => $t];
+        $reports[] = ['id' => $id, 'cars' => $cars, 't' => $t];
+    }
+    usort($reports, function ($a, $b) { return $b['t'] <=> $a['t']; });
+    $latest = [];
+    $used = [];
+    foreach ($reports as $r) {
+        if (!array_intersect($r['cars'], $used)) $latest[] = $r;
+        $used = array_merge($used, $r['cars']);
     }
 
     $trains = [];
@@ -68,7 +74,7 @@ function send_new_trains() {
             $hit = false;
             foreach ($x['cars'] as $c) if (preg_match($kind['re'], $c)) { $hit = true; break; }
             if ($hit) {
-                $trains[] = ['trainId' => $x['id'], 'cars' => $x['cars'], 'name' => $kind['name'], 'color' => $kind['color'], 'seenAt' => gmdate('c', $x['t'])];
+                $trains[] = ['trainId' => $x['id'], 'cars' => $x['cars'], 'carsLabel' => cars_label($x['cars']), 'name' => $kind['name'], 'color' => $kind['color'], 'seenAt' => gmdate('c', $x['t'])];
                 break;
             }
         }
@@ -76,6 +82,15 @@ function send_new_trains() {
     $out = json_encode(['updatedAt' => gmdate('c'), 'trains' => $trains]);
     @file_put_contents($cacheFile, $out, LOCK_EX);
     echo $out;
+}
+
+// CQ400s run as fixed sets of four cars numbered in sequence: show "1009–1012"
+function cars_label($cars) {
+    $n = array_map('intval', $cars);
+    sort($n);
+    $span = end($n) - $n[0];
+    if ($span === 3 && (count($n) === 4 || count($n) === 2)) return $n[0] . "\u{2013}" . end($n);
+    return implode(', ', $cars);
 }
 
 function http_post_json($url, $payload) {

@@ -105,7 +105,7 @@
           <span class="new-badge">★ New train</span>
         </div>
         <div class="nt-dest">${t.destination ? `To ${esc(t.destination)}` : `${esc(lineName)} line`}</div>
-        <div class="nt-meta">${t.direction ? `${esc(DIR_NAMES[t.direction] || t.direction)} · ` : ''}${esc(lineName)} line${t.cars?.length ? ` · cars ${esc(t.cars.join(', '))}` : ''}</div>
+        <div class="nt-meta">${t.direction ? `${esc(DIR_NAMES[t.direction] || t.direction)} · ` : ''}${esc(lineName)} line${t.carsLabel ? ` · cars ${esc(t.carsLabel)}` : ''}</div>
         ${next ? `<div class="nt-next">
             <div><div class="nt-label">Next stop</div><div class="nt-stop">${esc(next.station)}</div></div>
             <div class="nt-eta"><div class="big">${esc(eta(next))}</div><div class="clock">est. ${esc(shortTime(next.nextArrival))}</div></div>

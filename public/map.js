@@ -238,7 +238,7 @@
       badge.className = 'new-badge';
       badge.textContent = '★ New train';
       const cars = document.createElement('span');
-      cars.textContent = ` CQ400${g.newTrain.cars?.length ? ` · cars ${g.newTrain.cars.join(', ')}` : ''}`;
+      cars.textContent = ` CQ400${g.newTrain.carsLabel ? ` · cars ${g.newTrain.carsLabel}` : ''}`;
       nb.append(badge, cars);
     }
     const list = document.createElement('ol');
