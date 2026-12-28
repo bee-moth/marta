@@ -99,6 +99,22 @@ No key yet? Run `npm run demo` (or `npm start` with no key set) to use simulated
 - `demo.js`: simulated feed in MARTA's exact response format
 - `public/`: the UI (`index.html`, `styles.css`, `app.js`)
 
+## Hosting on Cloudflare
+
+Cloudflare's free plan runs the whole site. It serves the pages in `static/`, and `worker/index.js`
+answers `/marta-proxy.php` in place of the PHP relay, so the pages are the same on either host.
+A run every 5 minutes keeps the spotted-sets list going when nobody has the site open.
+
+1. In the Cloudflare dashboard: Workers & Pages > Create application > GitHub, and pick this repo.
+   Keep the name `marta` (it must match `wrangler.jsonc`), leave the build command empty and the
+   deploy command as `npx wrangler deploy`.
+2. In the new Worker: Settings > Variables and Secrets, add a **Secret** named `MARTA_API_KEY`.
+3. Check the `workers.dev` address.
+4. Settings > Domains & Routes > Add > Custom Domain. Delete the hostname's old DNS record first.
+
+After that, every push to `main` deploys. Run `node build-static.js` before pushing changes to
+`public/`. The sightings are stored in the Worker's Durable Object and survive deploys.
+
 ## Phone / no-server version (`static/`)
 `static/` is a plain website: no server, no terminal. The browser calls MARTA directly
 (MARTA's API allows this) and fills gaps from the bundled timetable (`schedule.json`).

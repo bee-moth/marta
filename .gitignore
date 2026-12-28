@@ -5,3 +5,5 @@ upload/
 site-complete/
 *.zip
 cq400-log.json
+.wrangler/
+.dev.vars

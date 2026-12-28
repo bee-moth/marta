@@ -16,6 +16,7 @@ const FEED_URL =
   'https://developerservices.itsmarta.com/mcsmrail/itsmarta/railrealtimearrivals/developerservices/traindata';
 
 const gtfs = require('./gtfs');
+const cq400 = require('./lib/cq400');
 const GTFS_WINDOW_SEC = (Number(process.env.GTFS_WINDOW_MINUTES) || 90) * 60;
 const GTFS_PER_GROUP = 4;
 
@@ -69,7 +70,7 @@ async function getArrivals() {
         schedule: gtfs.info(),
         arrivals,
         newTrains: [...newTrains].map(([trainId, t]) => ({ trainId, ...t })),
-        newSets: DEMO ? [] : setList(),
+        newSets: DEMO ? [] : cq400.setList(setLog),
       };
       cache = { at: Date.now(), data };
       return data;
@@ -93,95 +94,33 @@ async function fetchFeed() {
   return body;
 }
 
-// Every CQ400 set seen since launch, keyed by first car (1009 = cars 1009-1012). Kept in
-// data/cq400-log.json, starting from the sightings in static/cq400-seed.json.
+// New CQ400 trains (see lib/cq400.js), keyed by train ID. Any failure just means no badges.
+// Every set spotted is kept in data/cq400-log.json, starting from static/cq400-seed.json.
 const SET_LOG = path.join(__dirname, 'data', 'cq400-log.json');
-const LAUNCH = Date.parse('2026-12-15T05:00:00Z'); // earlier reports were test runs
 const setLog = {};
 for (const f of [path.join(__dirname, 'static', 'cq400-seed.json'), SET_LOG]) {
-  try {
-    for (const [k, s] of Object.entries(JSON.parse(fs.readFileSync(f, 'utf8')))) {
-      logSighting(Number(k), Date.parse(s.first), s.train);
-      logSighting(Number(k), Date.parse(s.last), s.train);
-    }
-  } catch {}
+  try { cq400.mergeLog(setLog, JSON.parse(fs.readFileSync(f, 'utf8'))); } catch {}
 }
-function logSighting(car, t, train) {
-  if (!(t >= LAUNCH) || t > Date.now() + 300000 || car < 1001) return;
-  const k = car - ((car - 1001) % 4);
-  const iso = new Date(t).toISOString();
-  const s = (setLog[k] ||= { first: iso, last: iso, train });
-  if (t < Date.parse(s.first)) s.first = iso;
-  if (t > Date.parse(s.last)) { s.last = iso; s.train = train; }
-}
-function saveSetLog() {
-  try {
-    fs.mkdirSync(path.dirname(SET_LOG), { recursive: true });
-    fs.writeFileSync(SET_LOG, JSON.stringify(setLog));
-  } catch (err) { console.error('[sets]', err.message); }
-}
-function setList() {
-  return Object.entries(setLog).map(([k, s]) => ({ cars: `${k}–${+k + 3}`, ...s }));
-}
-
-// CQ400s run as fixed sets of four cars numbered in sequence: show "1009–1012"
-function carsLabel(cars) {
-  const n = cars.map(Number).sort((a, b) => a - b);
-  if (n[n.length - 1] - n[0] === 3 && (n.length === 4 || n.length === 2)) return `${n[0]}–${n[n.length - 1]}`;
-  return cars.join(', ');
-}
-
-// Which trains are new CQ400 railcars, keyed by train ID. MARTA's developer feed has no
-// car numbers, so this reads MARTA's trip-planner data (the source of the "New MARTA
-// Train" icon in MARTA's app): its special-vehicle definitions (e.g. cars 1001-1224)
-// and the cars in each train. Undocumented, so any failure just means no badges.
-const VEHICLES_URL = 'https://itsmarta.com/ride/graphql';
 let newTrainCache = { at: 0, data: new Map() };
 async function fetchNewTrains() {
   if (Date.now() - newTrainCache.at < 30000) return newTrainCache.data;
   try {
-    const query = '{ allSpecialVehicle { vehicleRegex vehicleMode name badgeColor } vehiclePositions { vehicleId eventTime consist } }';
-    const res = await fetch(VEHICLES_URL, {
+    const res = await fetch(cq400.VEHICLES_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ query }),
+      body: JSON.stringify({ query: cq400.VEHICLES_QUERY }),
       signal: AbortSignal.timeout(15000),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const { data } = await res.json();
-    const kinds = [];
-    for (const s of data?.allSpecialVehicle || []) {
-      if (String(s.vehicleMode).toLowerCase() !== 'subway' || !s.vehicleRegex) continue;
+    const { trains, sightings } = cq400.findNewTrains(data);
+    if (cq400.logSightings(setLog, sightings)) {
       try {
-        kinds.push({ re: new RegExp(s.vehicleRegex), name: s.name || 'New train', color: /^#[0-9a-f]{3,8}$/i.test(s.badgeColor) ? s.badgeColor : '#C6488C' });
-      } catch {}
+        fs.mkdirSync(path.dirname(SET_LOG), { recursive: true });
+        fs.writeFileSync(SET_LOG, JSON.stringify(setLog));
+      } catch (err) { console.error('[sets]', err.message); }
     }
-    // The same cars can appear under old train numbers, listed in either order and either in
-    // full (1009-1012) or by end cars only (1009, 1012): keep only the latest recent report
-    const reports = [];
-    for (const v of data?.vehiclePositions || []) {
-      const cars = (v.consist || []).map(String).filter(Boolean);
-      const t = Date.parse(v.eventTime);
-      if (!cars.length || !/^\d{3}$/.test(v.vehicleId) || !t) continue;
-      // Older reports still count as sightings for the "sets spotted so far" list
-      for (const c of cars) if (kinds.some((kd) => kd.re.test(c))) logSighting(Number(c), t, v.vehicleId);
-      if (Date.now() - t > 15 * 60000) continue;
-      reports.push({ id: v.vehicleId, cars, t });
-    }
-    reports.sort((a, b) => b.t - a.t);
-    const used = new Set();
-    const latest = reports.filter((r) => {
-      const fresh = !r.cars.some((c) => used.has(c));
-      r.cars.forEach((c) => used.add(c));
-      return fresh;
-    });
-    const found = new Map();
-    for (const x of latest) {
-      const kind = kinds.find((kd) => x.cars.some((c) => kd.re.test(c)));
-      if (kind) found.set(x.id, { name: kind.name, color: kind.color, cars: x.cars, carsLabel: carsLabel(x.cars), seenAt: new Date(x.t).toISOString() });
-    }
-    saveSetLog();
-    newTrainCache = { at: Date.now(), data: found };
+    newTrainCache = { at: Date.now(), data: new Map(trains.map(({ trainId, ...t }) => [trainId, t])) };
   } catch (err) {
     console.error('[vehicles]', err.message);
     if (Date.now() - newTrainCache.at > 10 * 60000) newTrainCache.data = new Map();

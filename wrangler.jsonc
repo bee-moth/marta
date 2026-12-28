@@ -1,0 +1,16 @@
+// Cloudflare setup. Pushing to main deploys the site (see "Hosting on Cloudflare" in README.md).
+// The MARTA key is not here: it's a secret named MARTA_API_KEY in the Cloudflare dashboard.
+{
+  "name": "marta",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./static",
+    "run_worker_first": ["/marta-proxy.php"]
+  },
+  "durable_objects": { "bindings": [{ "name": "RELAY", "class_name": "Relay" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Relay"] }],
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "observability": { "enabled": true }
+}
