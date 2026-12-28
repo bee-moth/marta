@@ -36,7 +36,7 @@ function send_new_trains() {
     if (!isset($data['data']['vehiclePositions'])) {
         // Unavailable: reuse a recent answer, otherwise report no new trains
         if (is_readable($cacheFile) && time() - filemtime($cacheFile) < 600) { readfile($cacheFile); return; }
-        echo json_encode(['trains' => [], 'error' => 'MARTA vehicle data unavailable']);
+        echo json_encode(['trains' => [], 'sets' => update_set_log([]), 'error' => 'MARTA vehicle data unavailable']);
         return;
     }
 
@@ -53,11 +53,19 @@ function send_new_trains() {
     // The same cars can appear under old train numbers, listed in either order and either in
     // full (1009-1012) or by end cars only (1009, 1012): keep only the latest recent report.
     $reports = [];
+    $sightings = [];
     foreach ($data['data']['vehiclePositions'] as $v) {
         $cars = array_values(array_filter(array_map('strval', $v['consist'] ?? []), 'strlen'));
         $id = (string) ($v['vehicleId'] ?? '');
         $t = strtotime($v['eventTime'] ?? '');
-        if (!$cars || !preg_match('/^\d{3}$/', $id) || !$t || time() - $t > 900) continue;
+        if (!$cars || !preg_match('/^\d{3}$/', $id) || !$t) continue;
+        // Older reports still count as sightings for the "sets spotted so far" list
+        foreach ($cars as $c) {
+            foreach ($kinds as $kind) {
+                if (preg_match($kind['re'], $c)) { $sightings[] = ['car' => (int) $c, 't' => $t, 'train' => $id]; break; }
+            }
+        }
+        if (time() - $t > 900) continue;
         $reports[] = ['id' => $id, 'cars' => $cars, 't' => $t];
     }
     usort($reports, function ($a, $b) { return $b['t'] <=> $a['t']; });
@@ -79,9 +87,48 @@ function send_new_trains() {
             }
         }
     }
-    $out = json_encode(['updatedAt' => gmdate('c'), 'trains' => $trains]);
+    $out = json_encode(['updatedAt' => gmdate('c'), 'trains' => $trains, 'sets' => update_set_log($sightings)]);
     @file_put_contents($cacheFile, $out, LOCK_EX);
     echo $out;
+}
+
+// Remembers every CQ400 set seen since launch (first and last time, last train number) in
+// cq400-log.json next to this file, starting from the sightings in cq400-seed.json.
+// Sets are keyed by their first car: 1009 means cars 1009-1012.
+function update_set_log($sightings) {
+    $launch = strtotime('2026-12-15T05:00:00Z'); // earlier reports were test runs
+    $file = __DIR__ . '/cq400-log.json';
+    if (!(is_file($file) ? is_writable($file) : is_writable(__DIR__))) {
+        $file = rtrim(sys_get_temp_dir(), '/\\') . '/cq400-log-' . md5(__FILE__) . '.json';
+    }
+    $fh = @fopen($file, 'c+');
+    if ($fh) flock($fh, LOCK_EX);
+    $before = $fh ? (string) stream_get_contents($fh) : '';
+    $log = json_decode($before, true);
+    if (!is_array($log)) $log = [];
+
+    $add = function ($key, $first, $last, $train) use (&$log) {
+        if (!isset($log[$key])) { $log[$key] = ['first' => gmdate('Y-m-d\TH:i:s\Z', $first), 'last' => gmdate('Y-m-d\TH:i:s\Z', $last), 'train' => $train]; return; }
+        if ($first < strtotime($log[$key]['first'])) $log[$key]['first'] = gmdate('Y-m-d\TH:i:s\Z', $first);
+        if ($last > strtotime($log[$key]['last'])) { $log[$key]['last'] = gmdate('Y-m-d\TH:i:s\Z', $last); $log[$key]['train'] = $train; }
+    };
+    $seed = json_decode((string) @file_get_contents(__DIR__ . '/cq400-seed.json'), true);
+    foreach (is_array($seed) ? $seed : [] as $k => $s) $add((string) $k, strtotime($s['first']), strtotime($s['last']), $s['train']);
+    foreach ($sightings as $s) {
+        if ($s['t'] < $launch || $s['t'] > time() + 300 || $s['car'] < 1001) continue;
+        $add((string) ($s['car'] - ($s['car'] - 1001) % 4), $s['t'], $s['t'], $s['train']);
+    }
+    ksort($log);
+
+    $after = json_encode($log, JSON_FORCE_OBJECT);
+    if ($fh) {
+        if ($after !== $before) { rewind($fh); ftruncate($fh, 0); fwrite($fh, $after); }
+        flock($fh, LOCK_UN);
+        fclose($fh);
+    }
+    $out = [];
+    foreach ($log as $k => $s) $out[] = ['cars' => $k . "\u{2013}" . ($k + 3)] + $s;
+    return $out;
 }
 
 // CQ400s run as fixed sets of four cars numbered in sequence: show "1009–1012"

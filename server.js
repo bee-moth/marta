@@ -69,6 +69,7 @@ async function getArrivals() {
         schedule: gtfs.info(),
         arrivals,
         newTrains: [...newTrains].map(([trainId, t]) => ({ trainId, ...t })),
+        newSets: DEMO ? [] : setList(),
       };
       cache = { at: Date.now(), data };
       return data;
@@ -90,6 +91,37 @@ async function fetchFeed() {
   const body = await res.json();
   if (!Array.isArray(body)) throw new Error('Unexpected MARTA response shape');
   return body;
+}
+
+// Every CQ400 set seen since launch, keyed by first car (1009 = cars 1009-1012). Kept in
+// data/cq400-log.json, starting from the sightings in static/cq400-seed.json.
+const SET_LOG = path.join(__dirname, 'data', 'cq400-log.json');
+const LAUNCH = Date.parse('2026-12-15T05:00:00Z'); // earlier reports were test runs
+const setLog = {};
+for (const f of [path.join(__dirname, 'static', 'cq400-seed.json'), SET_LOG]) {
+  try {
+    for (const [k, s] of Object.entries(JSON.parse(fs.readFileSync(f, 'utf8')))) {
+      logSighting(Number(k), Date.parse(s.first), s.train);
+      logSighting(Number(k), Date.parse(s.last), s.train);
+    }
+  } catch {}
+}
+function logSighting(car, t, train) {
+  if (!(t >= LAUNCH) || t > Date.now() + 300000 || car < 1001) return;
+  const k = car - ((car - 1001) % 4);
+  const iso = new Date(t).toISOString();
+  const s = (setLog[k] ||= { first: iso, last: iso, train });
+  if (t < Date.parse(s.first)) s.first = iso;
+  if (t > Date.parse(s.last)) { s.last = iso; s.train = train; }
+}
+function saveSetLog() {
+  try {
+    fs.mkdirSync(path.dirname(SET_LOG), { recursive: true });
+    fs.writeFileSync(SET_LOG, JSON.stringify(setLog));
+  } catch (err) { console.error('[sets]', err.message); }
+}
+function setList() {
+  return Object.entries(setLog).map(([k, s]) => ({ cars: `${k}–${+k + 3}`, ...s }));
 }
 
 // CQ400s run as fixed sets of four cars numbered in sequence: show "1009–1012"
@@ -130,7 +162,10 @@ async function fetchNewTrains() {
     for (const v of data?.vehiclePositions || []) {
       const cars = (v.consist || []).map(String).filter(Boolean);
       const t = Date.parse(v.eventTime);
-      if (!cars.length || !/^\d{3}$/.test(v.vehicleId) || !t || Date.now() - t > 15 * 60000) continue;
+      if (!cars.length || !/^\d{3}$/.test(v.vehicleId) || !t) continue;
+      // Older reports still count as sightings for the "sets spotted so far" list
+      for (const c of cars) if (kinds.some((kd) => kd.re.test(c))) logSighting(Number(c), t, v.vehicleId);
+      if (Date.now() - t > 15 * 60000) continue;
       reports.push({ id: v.vehicleId, cars, t });
     }
     reports.sort((a, b) => b.t - a.t);
@@ -145,6 +180,7 @@ async function fetchNewTrains() {
       const kind = kinds.find((kd) => x.cars.some((c) => kd.re.test(c)));
       if (kind) found.set(x.id, { name: kind.name, color: kind.color, cars: x.cars, carsLabel: carsLabel(x.cars), seenAt: new Date(x.t).toISOString() });
     }
+    saveSetLog();
     newTrainCache = { at: Date.now(), data: found };
   } catch (err) {
     console.error('[vehicles]', err.message);

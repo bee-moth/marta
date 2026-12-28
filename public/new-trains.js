@@ -70,7 +70,30 @@
     return out.sort((a, b) => order.indexOf(a.line) - order.indexOf(b.line) || a.trainId.localeCompare(b.trainId));
   }
 
+  // Every set seen since launch. Rebuilt only when something in it changes.
+  let setsHtml = '';
+  function renderSets() {
+    const sets = data?.newSets || [];
+    $('ntSets').hidden = !sets.length;
+    const running = new Map((data?.newTrains || []).map((t) => [t.carsLabel, t.trainId]));
+    const day = (t) => new Date(t).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' });
+    const train = (id) => `${LINE_NAMES[LINE_BY_DIGIT[String(id)[0]]] || 'Train'} ${id}`;
+    const html = sets.map((s) => {
+      const now = running.get(s.cars);
+      const fresh = Date.now() - Date.parse(s.first) < 7 * 86400000;
+      return `<li>
+        <div><b>${esc(s.cars)}</b>${fresh ? ' <span class="new-badge">New this week</span>' : ''}<div class="nt-first">First spotted ${esc(day(s.first))}</div></div>
+        <div class="nt-seen${now ? ' on' : ''}">${now ? `Running now<br>${esc(train(now))}` : `Last seen ${esc(day(s.last))}<br>${esc(train(s.train))}`}</div>
+      </li>`;
+    }).join('');
+    if (html === setsHtml) return;
+    setsHtml = html;
+    $('setsList').innerHTML = html;
+    $('setsCount').textContent = sets.length;
+  }
+
   function render() {
+    renderSets();
     const dot = $('statusDot');
     const txt = $('statusText');
     if (error) {

@@ -83,6 +83,7 @@
       arrivals,
       // Every train MARTA reports as a new CQ400, even one with no arrivals listed yet
       newTrains: [...newTrains].map(([trainId, t]) => ({ trainId, ...t })),
+      newSets: newTrains.sets || [], // every CQ400 set spotted so far
     };
   };
 
@@ -96,6 +97,7 @@
       const sep = window.MARTA_PROXY.includes('?') ? '&' : '?';
       const res = await fetch(`${window.MARTA_PROXY}${sep}feed=vehicles`, { cache: 'no-store' });
       const body = res.ok ? await res.json() : null;
+      found.sets = body?.sets || [];
       for (const t of body?.trains || []) {
         if (t && t.trainId) found.set(String(t.trainId), { name: t.name || 'New train', color: t.color, cars: t.cars || [], carsLabel: t.carsLabel || (t.cars || []).join(', '), seenAt: t.seenAt || null });
       }

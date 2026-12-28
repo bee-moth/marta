@@ -49,6 +49,11 @@ minutes (MARTA has listed sets both in full, 1009-1012, and by end cars only, 10
 `marta-proxy.php?feed=vehicles` (cached 30 s) and the Node server reads it directly. If MARTA
 changes or removes it, the badges just stop appearing; nothing else is affected.
 
+The page also lists every set spotted since launch, with first and last sightings. The relay keeps
+this in `cq400-log.json`, which it creates next to itself (the Node server uses `data/`), starting
+from `cq400-seed.json`. It updates whenever someone has the site open; MARTA also keeps the last
+report for each train number, which fills some gaps. Don't delete `cq400-log.json` when re-uploading.
+
 ## Run it
 Requires Node 18+. There are no dependencies to install.
 
